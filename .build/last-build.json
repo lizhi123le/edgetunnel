@@ -1,14 +1,14 @@
 {
   "keyMode": "env",
-  "keyBase64": "Vk35JjDsoMbitqEfJHA3m1RKMc7YeLC3uJJhdEOZhnw=",
-  "initKeyBase64": "AHkerb69jkYy9V6kLqTvIf7cvm/JSa1Pb0fmK+ESpoM=",
+  "keyBase64": "As+K35U4cdnqQJS/aUy5idOfs6RzkeLGYlS+e7k98OE=",
+  "initKeyBase64": "JjjJKtgEVQO0jArxyc+zi/414XqLbwsjqvxEnLJ/Now=",
   "envKeyVar": "HARDEN_KEY",
-  "resolverName": "_0xe19ea118",
+  "resolverName": "_0x92a69492",
   "cipher": "chacha20-rfc8439",
   "keyIdBytes": 1,
   "nonceBytesPerString": 8,
-  "helperName": "_0xc94f9376",
-  "keyStreamName": "_0xeb1f7f1d",
+  "helperName": "_0x07642fe4",
+  "keyStreamName": "_0x0e3d40ea",
   "config": {
     "keyMode": "env",
     "concealAllStrings": true,
@@ -39,9 +39,9 @@
     "edits": 1111
   },
   "sourceBytes": 325684,
-  "outputBytes": 533141,
-  "zipBytes": 274556,
-  "obfuscateMs": 2877,
+  "outputBytes": 534131,
+  "zipBytes": 274817,
+  "obfuscateMs": 1934,
   "sizeSearch": {
     "configFile": "/home/runner/work/edgetunnel/edgetunnel/harden.config.json",
     "targets": {
@@ -60,13 +60,13 @@
         "minConcealedLength": 0,
         "maxConcealedLength": 0,
         "opaquePredicates": 0.1,
-        "rawBytes": 533141,
-        "zipBytes": 274556,
-        "ms": 2877
+        "rawBytes": 534131,
+        "zipBytes": 274817,
+        "ms": 1934
       }
     ]
   },
   "input": "/home/runner/work/edgetunnel/edgetunnel/.build/worker.reference.js",
   "output": "/home/runner/work/edgetunnel/edgetunnel/_worker.js",
-  "generatedAt": "2026-12-19T15:00:07.207Z"
+  "generatedAt": "2026-12-19T15:03:33.900Z"
 }
