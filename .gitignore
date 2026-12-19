@@ -11,6 +11,9 @@ pnpm-lock.yaml
 # 构建产物
 dist/
 build/
+# 忽略混淆中间产物，仅保留发布映射
+.build/*
+!.build/last-build.json
 *.wasm
 GRAINTCP_*
 

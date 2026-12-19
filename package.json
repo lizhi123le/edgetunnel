@@ -3,6 +3,10 @@
     "build": "node build.js"
   },
   "devDependencies": {
-    "javascript-obfuscator": "^4.2.2"
+    "@babel/parser": "7.26.3",
+    "@babel/traverse": "7.29.10",
+    "js-confuser": "2.0.0",
+    "jszip": "3.10.1",
+    "terser": "5.51.4"
   }
 }

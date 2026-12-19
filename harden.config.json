@@ -1,0 +1,7 @@
+{
+  "_note": "edgetunnel 发布混淆参数，沿用 BPB-Worker-Panel 的 js-confuser 流程。targetBytes/targetZipBytes 为产物预算；超限时混淆器会自动搜索 minConcealedLength。",
+  "targetBytes": "620k",
+  "targetZipBytes": "296k",
+  "maxRuns": 20,
+  "oneLine": true
+}

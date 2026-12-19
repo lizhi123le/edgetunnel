@@ -1,0 +1,72 @@
+{
+  "keyMode": "env",
+  "keyBase64": "7X10MVgqH6/8gMqXryRd6ZbRIoIJ/iaz8dtA+mZJWKM=",
+  "initKeyBase64": "5uIjXJL7LQrL8wkLafFZMTEaGyVkGCwhgeJDKoDJ3KM=",
+  "envKeyVar": "HARDEN_KEY",
+  "resolverName": "_0x484ecea1",
+  "cipher": "chacha20-rfc8439",
+  "keyIdBytes": 1,
+  "nonceBytesPerString": 8,
+  "helperName": "_0x059c71d9",
+  "keyStreamName": "_0x4393bb6e",
+  "config": {
+    "keyMode": "env",
+    "concealAllStrings": true,
+    "maxConcealedLength": 0,
+    "minConcealedLength": 0,
+    "opaquePredicates": 0.1,
+    "controlFlowFlattening": 0,
+    "integrity": false,
+    "antiDebug": false,
+    "selfDefending": false,
+    "minify": false,
+    "identifierGenerator": "mangled",
+    "movedDeclarations": true,
+    "objectExtraction": true,
+    "astScrambler": true,
+    "renameVariables": true,
+    "renameGlobals": true,
+    "maskPropertyNames": true,
+    "maskTemplates": true,
+    "maskBuiltinProxy": true,
+    "oneLine": true
+  },
+  "sourceMask": {
+    "propertyKeys": 1030,
+    "shorthandKeys": 0,
+    "builtinProxy": 1,
+    "templates": 80,
+    "edits": 1111
+  },
+  "sourceBytes": 325684,
+  "outputBytes": 532376,
+  "zipBytes": 274076,
+  "obfuscateMs": 3179,
+  "sizeSearch": {
+    "configFile": "D:\\Users\\sisyphus\\Desktop\\edgetunnel\\harden.config.json",
+    "targets": {
+      "raw": "634880",
+      "zip": "303104",
+      "resolvedRawBytes": 634880,
+      "resolvedZipBytes": 303104
+    },
+    "runs": 1,
+    "selected": {
+      "minConcealedLength": 0,
+      "maxConcealedLength": 0
+    },
+    "attempts": [
+      {
+        "minConcealedLength": 0,
+        "maxConcealedLength": 0,
+        "opaquePredicates": 0.1,
+        "rawBytes": 532376,
+        "zipBytes": 274076,
+        "ms": 3179
+      }
+    ]
+  },
+  "input": "D:\\Users\\sisyphus\\Desktop\\edgetunnel\\.build\\worker.reference.js",
+  "output": "D:\\Users\\sisyphus\\Desktop\\edgetunnel\\_worker.js",
+  "generatedAt": "2026-12-19T14:11:46.282Z"
+}

@@ -1,3 +1,26 @@
+## [本地增强] - 2026-12-19
+
+### 构建与混淆
+
+- 发布混淆从 `javascript-obfuscator` 改为 BPB-Worker-Panel 的 `js-confuser` + ChaCha20 方案：`terser` 只压缩不改名，随后做敏感标记遮蔽、标识符/结构混淆与全字符串密文化，并在单行产物尾部追加独立解密运行时。构建脚本、密文实现、词表与参数见 `scripts/`、`tools/`、`harden.config.json` 和 `OBFUSCATION.md`。
+- 主密钥外置为 Worker Secret `HARDEN_KEY`，不写入混淆产物；每次构建都会换密钥，部署新产物前需同步更新 Secret。
+- 模块加载期需要的载荷使用内联兜底密钥；请求入口将 `env` 挂到运行时供解密器读取密钥，并仅让 `env` 这个属性名不参与密文化以打破自举依赖。保留源文件 `_worker.js.backup`，`npm run build` / `build.bat` 直接生成 `_worker.js` 与 `worker.zip`。
+- 发布工作流 `.github/workflows/obfuscate-and-release.yml` 移除上游下载、基线更新与三方合并，只保留手动触发；检出本仓库后直接 `npm ci` / `npm run build`，静默提交 `_worker.js`、`worker.zip` 及构建目录中的内部映射，再创建或覆盖 GitHub Release。构建日志不输出密钥材料、内部输出路径或部署提示，Release 说明与资产仅展示发布文件。
+- 删除旧上游同步机制及遗留：`sync.yml`、`obfuscator_up.yml`、`_worker.js.upstream`、`.worker_hash`、`.toml_hash`、`_worker.js.backup.old`、`merge_conflict.md`。后续构建和发布只使用本仓库源文件。
+
+### 合入上游（cmliu/edgetunnel，2026-10-08 → 2026-12-15）
+
+- 同步 XHTTP 填充校验、连接复用（xmux）配置及 XHTTP 连接参数调节；默认关闭连接复用，本地默认参数为 `maxConnections='2-3'`、`maxConcurrency=0`、`cMaxReuseTimes='16-32'`、`hMaxRequestTimes='8-16'`、`hMaxReusableSecs='560-590'`、`hKeepAlivePeriod=9`。范围值原样传递；旧配置缺少参数键时补默认值，已有参数保持不变。
+- 同步数字伪装页路径映射与响应头清理：文本改写后移除旧的编码、长度和传输编码，避免截断或乱码。
+- 同步上游票务入口和接口实现（`/api/v1/session`、`/api/v1/ws` 及对应首页入口）；保留本地原有伪装页和代理路由。
+- 调整 XHTTP/TURN 相关辅助函数命名并保留本地对应调用关系。
+
+### 本地保留与验证
+
+- 保留原有协议与扩展能力，以及本地精细修改；原加密、订阅、管理路由、伪装页缓存/隐私处理和票务专属节流豁免均保持兼容。
+- 调整恶意扫描速率限制与永久黑名单的路径检查：保留原 GET 检查范围、每 IP 每小时 6 次限额和累计违规永久封禁；内部入口/静态资源、内置池纯路径，以及自定义协议路径及内置池前缀生成的随机协议路径（含链式代理、反代 IP 节点路径形态）不再计入扫描配额或被扫描拦截。未知路径仍按原规则检查，登录、订阅、管理鉴权及协议负载校验不变。
+- 以同源增量而非整份覆盖合入；已通过明文离线回归和混淆部署包烟雾检查；不包含线上部署或全量实网代理验证。
+
 ## [2.1.20260922200117] - 2026-09-22 20:01:17
 
 ### Debug

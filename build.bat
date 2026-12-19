@@ -1,1 +1,1 @@
-npm install --save-dev javascript-obfuscator && node build.js
+npm install && node build.js
