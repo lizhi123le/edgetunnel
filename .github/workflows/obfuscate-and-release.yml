@@ -117,6 +117,12 @@ jobs:
             echo "$RESPONSE"
             exit 1
           fi
+          UPLOAD_URL=$(echo "$RESPONSE" | jq -r '.upload_url // ""')
+          UPLOAD_URL="${UPLOAD_URL%%\{*}"
+          if [ -z "$UPLOAD_URL" ]; then
+            echo "Release 响应缺少 upload_url"
+            exit 1
+          fi
           echo "Release 创建成功：$VERSION (ID: $RELEASE_ID)"
 
           for asset in worker.zip _worker.js _worker.js.backup; do
@@ -125,7 +131,7 @@ jobs:
               -H "Authorization: Bearer $GITHUB_TOKEN" \
               -H "Content-Type: $(file -b --mime-type "$asset")" \
               --data-binary "@$asset" \
-              "$API_URL/releases/$RELEASE_ID/assets?name=$(basename "$asset")"
+              "$UPLOAD_URL?name=$(basename "$asset")" > /dev/null
           done
 
           echo "Release $VERSION 及所有资产上传完成"
