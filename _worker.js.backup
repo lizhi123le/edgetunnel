@@ -584,6 +584,10 @@ let tgJSONCache = null;
 let tgJSONCacheTime = 0;
 
 const Pages静态页面 = 'https://edt-pages.github.io';
+// 登录页/管理页共用：背景直显，并禁用 Pages 自带的高斯模糊（含内联 backdrop-filter）
+const 页面直显背景基础CSS = `html, body { background: transparent !important; }
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+[style*="blur("], [class*="blur"] { filter: none !important; -webkit-filter: none !important; }`;
 // 修正请求URL函数 - 处理URL编码问题
 function 修正请求URL(url文本) {
 	url文本 = url文本.replace(/%5[Cc]/g, '').replace(/\\/g, '');
@@ -902,7 +906,24 @@ export default {
                             }
                         }
                     }
-                    return fetchWithTimeout(Pages静态页面 + '/login', {}, 10000);
+                    const 登录页响应 = await fetchWithTimeout(Pages静态页面 + '/login', {}, 10000);
+                    let 登录页HTML = await 登录页响应.text();
+                    const 登录页样式 = `<style>
+${页面直显背景基础CSS}
+/* ★ 登录页：隐藏遮雾层直接显示背景；登录卡片改为半透明 */
+#blur-overlay { display: none !important; }
+.page-wrapper .card-container { background: rgba(255, 255, 255, 0.60) !important; }
+html.dark-mode .page-wrapper .card-container { background: rgba(26, 26, 26, 0.76) !important; }
+</style>`;
+                    if (登录页HTML.includes('</head>')) 登录页HTML = 登录页HTML.replace('</head>', 登录页样式 + '</head>');
+                    const 登录页响应头 = new Headers(登录页响应.headers);
+                    登录页响应头.delete('content-length');
+                    登录页响应头.delete('content-encoding');
+                    登录页响应头.delete('etag');
+                    登录页响应头.delete('last-modified');
+                    登录页响应头.set('Content-Type', 'text/html; charset=utf-8');
+                    登录页响应头.set('Cache-Control', 'no-store');
+                    return new Response(登录页HTML, { status: 登录页响应.status, statusText: 登录页响应.statusText, headers: 登录页响应头 });
                 } else if (访问路径 === 'admin' || 访问路径.startsWith('admin/')) {
                     const cookies = request.headers.get('Cookie') || '';
                     const authCookie = cookies.split(';').find(c => c.trim().startsWith('auth='))?.split('=')[1];
@@ -1089,13 +1110,15 @@ export default {
                     const 管理页响应 = await fetchWithTimeout(Pages静态页面 + '/admin' + url.search, {}, 10000);
                     const 管理页HTML = await 管理页响应.text();
                     const 管理页背景CSS = `<style>
-html, body { background: transparent !important; }
-/* ★ 去掉后台页面内残留的高斯模糊（含 Pages 后台自带的 backdrop-filter / filter:blur 装饰层） */
-*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-[style*="blur("], [class*="blur"] { filter: none !important; -webkit-filter: none !important; }
+${页面直显背景基础CSS}
 #background-iframe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: 0; z-index: -3 !important; }
 #blur-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(102,126,234,0.1) 0, rgba(118,75,162,0.15) 100%); z-index: -2 !important; animation: blurOverlayAppear 1.5s ease-out forwards .3s; pointer-events: none; opacity: 0; }
 @keyframes blurOverlayAppear { 0% { opacity: 0; } 100% { opacity: 1; } }
+/* ★ 管理页主面板（顶部栏与各功能模块）改为半透明，背景直接显示 */
+.page-wrapper > .card-container > .header,
+.page-wrapper > .card-container > .module { background: rgba(255, 255, 255, 0.60) !important; }
+html.dark-mode .page-wrapper > .card-container > .header,
+html.dark-mode .page-wrapper > .card-container > .module { background: rgba(39, 39, 39, 0.76) !important; }
 </style>`;
                     const 管理页背景HTML = `<iframe id="background-iframe" src="/" title="背景内容"></iframe><div id="blur-overlay"></div>`;
                     const 管理页body插入位 = 管理页HTML.lastIndexOf('</body>');
@@ -1795,6 +1818,9 @@ async function 处理埃克斯HTTP请求(request, yourUUID, ctx2) {
     let 已清理 = false;
     let 最后活动时间 = Date.now();
     let 空闲定时器 = null;
+    let 响应控制器 = null;
+    let 下行reader = null;
+    let 待发送响应头 = 首包.respHeader;
     const 清理 = (reason) => {
         if (已清理) return;
         已清理 = true;
@@ -1802,12 +1828,18 @@ async function 处理埃克斯HTTP请求(request, yourUUID, ctx2) {
         try { abortController.abort(reason) } catch (e) { }
         失效TCP连接世代(remoteConnWrapper);
         递减连接数();
+        // 结束响应流而不是把 timeout 作为 stream error 抛给运行时：
+        // 空闲断开是正常生命周期，controller.close() 还能保留已入队的下行数据。
+        try { 响应控制器?.close(); } catch (e) { }
+        // 唤醒被下行读取阻塞的 pull；若当前没有挂起的 read，则直接释放 reader。
+        try { 下行reader?.cancel(reason).catch(() => { }); } catch (e) { }
+        try { 下行reader?.releaseLock(); 下行reader = null; } catch (e) { }
     };
     空闲定时器 = setInterval(() => {
         if (已清理) { clearInterval(空闲定时器); return; }
         if (Date.now() - 最后活动时间 > XHTTP空闲超时) {
             log('[xhttp] 空闲超时，自动关闭连接');
-            清理(new Error('idle timeout'));
+            清理('idle timeout');
         }
     }, 8000);
 
@@ -1824,8 +1856,8 @@ async function 处理埃克斯HTTP请求(request, yourUUID, ctx2) {
         清理(err);
         return new Response('bad gateway', { status: 502 });
     }
-    if (!socket) {
-        清理(new Error('socket is null'));
+    if (已清理 || !socket) {
+        清理('socket is null');
         return new Response('bad gateway', { status: 502 });
     }
 
@@ -1860,31 +1892,60 @@ async function 处理埃克斯HTTP请求(request, yourUUID, ctx2) {
         await 搬运Promise;
     })();
 
-    const 响应流 = new TransformStream({
-        transform(chunk, controller) {
-            最后活动时间 = Date.now();
-            controller.enqueue(chunk);
+    // 使用按需拉取的 ReadableStream 直接包装下游 socket：
+    // - 保留自然背压（只有消费方读取时才向 socket 拉下一块）；
+    // - 空闲/远端关闭/读取失败时用 controller.close() 优雅收尾，不把 Error 作为响应流错误
+    //   抛给 Cloudflare 运行时（原先 pipeTo + abort(Error) 会把每次空闲断开都记成未捕获异常）；
+    // - 已 enqueue 的数据在 close 后仍可由客户端正常读完，不会因超时被截断丢弃。
+    const 响应流 = new ReadableStream({
+        start(controller) {
+            响应控制器 = controller;
         },
-        flush() { }
-    });
-    const 下行Promise = (async () => {
-        const writer = 响应流.writable.getWriter();
-        try {
-            if (有效数据长度(首包.respHeader) > 0) await writer.write(首包.respHeader);
-        } catch (error) {
-            try { await writer.abort(error) } catch (e) { }
-            throw error;
-        } finally {
-            try { writer.releaseLock() } catch (e) { }
+        async pull(controller) {
+            if (已清理) {
+                try { controller.close(); } catch (e) { }
+                return;
+            }
+            if (待发送响应头) {
+                const header = 待发送响应头;
+                待发送响应头 = null;
+                if (有效数据长度(header) > 0) {
+                    最后活动时间 = Date.now();
+                    try { controller.enqueue(header); } catch (e) { 清理(e); }
+                    return;
+                }
+            }
+            try {
+                if (!下行reader) 下行reader = socket.readable.getReader();
+                while (!已清理) {
+                    const { done, value } = await 下行reader.read();
+                    if (已清理) return;
+                    if (done) {
+                        清理('remote closed');
+                        return;
+                    }
+                    if (!value || value.byteLength === 0) continue;
+                    最后活动时间 = Date.now();
+                    controller.enqueue(value);
+                    return;
+                }
+            } catch (error) {
+                if (!已清理) 清理(error);
+            } finally {
+                if (已清理) {
+                    try { 下行reader?.releaseLock(); } catch (e) { }
+                    下行reader = null;
+                }
+            }
+        },
+        cancel(reason) {
+            清理(reason || 'response cancelled');
         }
-        await socket.readable.pipeTo(响应流.writable, { signal: abortController.signal });
-    })();
+    });
 
     void 上行Promise.catch(清理);
-    void 下行Promise.then(() => 清理(), 清理);
-    void Promise.allSettled([上行Promise, 下行Promise]);
 
-    return new Response(响应流.readable, { status: 200, headers: responseHeaders });
+    return new Response(响应流, { status: 200, headers: responseHeaders });
 }
 
 function 处理埃克斯HTTPUDP请求(首包, reader, ctx2, responseHeaders, 递减连接数) {
